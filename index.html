@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portofolio & Panel Admin</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi halus untuk transisi tab dan kartu */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Animasi tulisan berjalan (marquee) */
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .animate-marquee-track {
+            display: flex;
+            width: max-content;
+            animation: marqueeScroll 28s linear infinite;
+        }
+        .animate-marquee-track:hover {
+            animation-play-state: paused;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODAL KONFIRMASI HAPUS / RESET -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 fade-in">
+            <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                Apakah Anda yakin ingin menghapus item ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    Batal
+                </button>
+                <button id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LOGIN ADMIN -->
+    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 fade-in">
+            <div class="flex justify-between items-center mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold font-display text-slate-900 dark:text-white">Akses Menu Admin</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kelola konten portofolio Anda</p>
+                    </div>
+                </div>
+                <button onclick="closeLoginModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Kata Sandi Admin</label>
+                    <input type="password" id="admin-password-input" required placeholder="Masukkan kata sandi..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition">
+                    Masuk ke Dashboard Admin
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PREVIEW SERTIFIKAT / KARYA -->
+    <div id="image-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeImageModal()">
+        <div class="relative max-w-3xl w-full bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800" onclick="event.stopPropagation()">
+            <button onclick="closeImageModal()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <img id="preview-modal-img" src="" alt="Pratinjau" class="w-full max-h-[75vh] object-contain bg-slate-100 dark:bg-slate-950">
+            <div class="p-4 sm:p-5">
+                <h4 id="preview-modal-title" class="font-bold text-lg text-slate-900 dark:text-white"></h4>
+                <p id="preview-modal-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TULISAN BERJALAN (RUNNING TEXT BAR) -->
+    <div id="running-text-bar" class="bg-indigo-600 dark:bg-indigo-950 text-white overflow-hidden py-2 border-b border-indigo-500/30 select-none">
+        <div class="animate-marquee-track text-xs sm:text-sm font-medium tracking-wide">
+            <div class="flex items-center gap-8 px-4 shrink-0">
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+            </div>
+            <div class="flex items-center gap-8 px-4 shrink-0" aria-hidden="true">
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+                <span class="running-text-item flex items-center gap-2"><i class="fa-solid fa-feather-pointed text-indigo-200 text-xs"></i> <span>Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna</span></span>
+                <span class="text-indigo-300/60">•</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR UTAMA -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand / Logo -->
+                <a href="#beranda" onclick="switchToPublicView()" class="flex items-center gap-2.5 font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                        <i class="fa-solid fa-layer-group text-sm"></i>
+                    </span>
+                    <span id="nav-brand-name">Portofolio</span>
+                </a>
+
+                <!-- Navigasi Desktop -->
+                <nav id="public-nav-links" class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
+                    <a href="#profil" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Profil</a>
+                    <a href="#aktivitas" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Aktivitas</a>
+                    <a href="#pendidikan" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Pendidikan</a>
+                    <a href="#pengalaman" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Pengalaman</a>
+                    <a href="#karya" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Karya-Karya</a>
+                    <a href="#sertifikat" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Sertifikat</a>
+                    <a href="#galeri" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Galeri</a>
+                </nav>
+
+                <!-- Tombol Aksi (Dark Mode, Admin, Mobile Menu) -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleDarkMode()" aria-label="Ubah Tema" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i id="theme-icon" class="fa-solid fa-moon text-base"></i>
+                    </button>
+
+                    <button id="admin-toggle-btn" onclick="openAdminPanel()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 dark:bg-indigo-600 text-white hover:opacity-90 shadow-sm transition">
+                        <i class="fa-solid fa-user-gear"></i>
+                        <span id="admin-btn-label">Admin</span>
+                    </button>
+
+                    <button onclick="toggleMobileMenu()" aria-label="Menu Mobile" class="md:hidden p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigasi Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 space-y-1">
+            <a href="#profil" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Profil</a>
+            <a href="#aktivitas" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Aktivitas Saat Ini</a>
+            <a href="#pendidikan" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Riwayat Pendidikan</a>
+            <a href="#pengalaman" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Pengalaman</a>
+            <a href="#karya" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Karya-Karya</a>
+            <a href="#sertifikat" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Sertifikat & Penghargaan</a>
+            <a href="#galeri" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Galeri Kegiatan</a>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 1: BERANDA PORTOFOLIO PUBLIK                                 -->
+    <!-- ===================================================================== -->
+    <main id="public-view" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-20 sm:space-y-28">
+
+        <!-- 1. SECTION PROFIL (HERO) -->
+        <section id="profil" class="pt-2 sm:pt-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200/80 dark:border-slate-800">
+                <div class="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
+                    <!-- Foto Profil -->
+                    <div class="relative shrink-0">
+                        <div class="w-40 h-40 sm:w-52 sm:h-52 rounded-3xl overflow-hidden ring-4 ring-indigo-500/20 shadow-xl bg-slate-100 dark:bg-slate-800">
+                            <img id="profile-photo" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80"
+                                 onerror="this.src='https://placehold.co/400x400/4f46e5/ffffff?text=Foto+Profil'"
+                                 alt="Foto Profil" class="w-full h-full object-cover transition-transform duration-200">
+                        </div>
+                        <span class="absolute -bottom-3 -right-3 px-3.5 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-bold shadow-lg flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Aktif
+                        </span>
+                    </div>
+
+                    <!-- Detail Profil -->
+                    <div class="flex-1 text-center lg:text-left space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
+                            <i class="fa-solid fa-sparkles"></i> Profil & Portofolio
+                        </div>
+                        <h1 id="profile-name" class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                            Rioga Fransistyawan, M.Pd
+                        </h1>
+                        <p id="profile-role" class="text-lg sm:text-xl font-semibold text-indigo-600 dark:text-indigo-400">
+                            Penulis, Akademisi & Kreator Konten
+                        </p>
+                        <p id="profile-bio" class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                            Berbagi proses, gagasan, dan makna melalui karya tulis ilmiah, sastra, opini media massa, serta konten edukasi digital.
+                        </p>
+
+                        <!-- Info Kontak Singkat -->
+                        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-indigo-500"></i> <span id="profile-location">Jember, Jawa Timur</span></span>
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-envelope text-indigo-500"></i> <span id="profile-email">email@domain.com</span></span>
+                        </div>
+
+                        <!-- Media Sosial & Tautan Opsional -->
+                        <div id="profile-socials" class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1"></div>
+
+                        <!-- Tombol CTA -->
+                        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-3">
+                            <a href="#karya" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition">
+                                Lihat Karya-Karya
+                            </a>
+                            <a id="profile-whatsapp-btn" href="https://wa.me/6285704687470?text=Halo%20Kak%20Rioga%2C%20Aku%20..." target="_blank" rel="noopener noreferrer"
+                               class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-500/20 transition inline-flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp
+                            </a>
+                            <a id="profile-email-btn" href="mailto:email@domain.com" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm transition inline-flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane text-indigo-500"></i> Email
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. SECTION AKTIVITAS SAAT INI -->
+        <section id="aktivitas" class="space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Fokus & Kegiatan</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Aktivitas Saat Ini</h2>
+                    <p class="text-base sm:text-lg italic text-slate-600 dark:text-slate-300 mt-1.5">Kegiatan, riset, maupun proyek yang sedang dijalani saat ini.</p>
+                </div>
+            </div>
+            <div id="activities-list" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </section>
+
+        <!-- 3. SECTION RIWAYAT PENDIDIKAN (ALUR RINGKAS) -->
+        <section id="pendidikan" class="space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Latar Belakang Akademik</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Riwayat Pendidikan</h2>
+                </div>
+            </div>
+            <div id="education-list" class="relative border-l-2 border-indigo-200 dark:border-indigo-900/80 ml-3 sm:ml-4 pl-6 sm:pl-8 space-y-6"></div>
+        </section>
+
+        <!-- 4. SECTION PENGALAMAN -->
+        <section id="pengalaman" class="space-y-8">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Jejak Karier & Organisasi</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Pengalaman</h2>
+            </div>
+            <div id="experience-list" class="space-y-5"></div>
+            <div id="experience-more-wrap" class="hidden flex justify-center pt-2"></div>
+        </section>
+
+        <!-- 5. SECTION KARYA-KARYA TULIS -->
+        <section id="karya" class="space-y-8">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Galeri & Publikasi</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Karya Tulis & Publikasi</h2>
+                <p class="text-base sm:text-lg italic text-slate-600 dark:text-slate-300 mt-1.5">Kumpulan buku, jurnal, opini, puisi, cerpen, tulisan koran, hingga tulisan media sosial.</p>
+            </div>
+            <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div id="projects-more-wrap" class="hidden flex justify-center pt-2"></div>
+        </section>
+
+        <!-- 6. SECTION SERTIFIKAT & PENGHARGAAN -->
+        <section id="sertifikat" class="space-y-8">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Kredensial & Apresiasi</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Sertifikat & Penghargaan</h2>
+                <p class="text-base sm:text-lg italic text-slate-600 dark:text-slate-300 mt-1.5">Lisensi profesional, sertifikasi kompetensi, dan pencapaian.</p>
+            </div>
+            <div id="certificates-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div id="certificates-more-wrap" class="hidden flex justify-center pt-2"></div>
+        </section>
+
+        <!-- 7. SECTION GALERI KEGIATAN -->
+        <section id="galeri" class="space-y-8">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Dokumentasi & Momen</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Galeri Kegiatan</h2>
+                <p class="text-base sm:text-lg italic text-slate-600 dark:text-slate-300 mt-1.5">Dokumentasi foto kegiatan, seminar, diskusi literasi, dan aktivitas lapangan.</p>
+            </div>
+            <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div id="gallery-more-wrap" class="hidden flex justify-center pt-2"></div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 2: MENU ADMIN (KELOLA, UPLOAD BARU, EDIT & HAPUS DATA)       -->
+    <!-- ===================================================================== -->
+    <section id="admin-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 fade-in">
+        <!-- Header Dashboard Admin -->
+        <div class="bg-slate-900 dark:bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-slate-800 shadow-xl">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-lock-open"></i> Mode Administrator Aktif
+                </div>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold">Panel Manajemen Portofolio</h1>
+                <p class="text-slate-400 text-sm mt-1">Ubah profil, unggah karya/sertifikat terbaru, atau hapus data lama.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                <button onclick="openPublicPublishModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-table"></i> Sinkron Google Sheets
+                </button>
+                <button onclick="openChangePasswordModal()" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-key"></i> Ganti Password
+                </button>
+                <button onclick="confirmResetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Reset Default
+                </button>
+                <button onclick="exitAdminMode()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Ke Beranda
+                </button>
+                <button onclick="logoutAdmin()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL GANTI PASSWORD ADMIN -->
+        <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 fade-in">
+                <div class="flex justify-between items-start gap-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-key"></i> Keamanan Akun Admin
+                        </span>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">Ganti Password Admin</h3>
+                    </div>
+                    <button type="button" onclick="closeChangePasswordModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <form onsubmit="handleChangePassword(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Password Lama</label>
+                        <input type="password" id="old-admin-password" required placeholder="Masukkan password saat ini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Password Baru</label>
+                        <input type="password" id="new-admin-password" required minlength="4" placeholder="Minimal 4 karakter..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Konfirmasi Password Baru</label>
+                        <input type="password" id="confirm-admin-password" required minlength="4" placeholder="Ulangi password baru..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2.5 pt-2">
+                        <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Batal</button>
+                        <button type="submit" id="btn-save-password" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-md transition">
+                            Simpan Password Baru
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL SINKRONISASI GOOGLE SHEETS & PUBLIKASI GITHUB -->
+        <div id="public-publish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+                <div class="flex justify-between items-start gap-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-table"></i> Sinkronisasi Otomatis Google Sheets
+                        </span>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">Hubungkan ke Google Sheets</h3>
+                    </div>
+                    <button onclick="closePublicPublishModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Tempelkan <strong>URL Web App Google Apps Script</strong> (yang terhubung dengan Google Sheets) di bawah ini. Setiap kali Anda menekan tombol <strong>Simpan & Publikasikan</strong> dari GitHub Pages, seluruh data otomatis tersimpan ke Google Sheets dan tampil untuk semua pengunjung publik!
+                </p>
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">URL Web App Google Apps Script (berakhiran /exec)</label>
+                    <div class="flex gap-2">
+                        <input type="url" id="sheets-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200">
+                        <button type="button" onclick="saveSheetsWebAppUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">
+                            <i class="fa-solid fa-link mr-1"></i> Hubungkan
+                        </button>
+                    </div>
+                    <p id="sheets-sync-status" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Unduh index.html untuk GitHub</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">File sudah tertanam URL Google Sheets & data terbaru, siap diunggah ke repositori GitHub.</p>
+                    </div>
+                    <button type="button" onclick="exportPublishedHtml()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">
+                        <i class="fa-solid fa-download mr-1"></i> Unduh index.html
+                    </button>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="closePublicPublishModal()" class="px-5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Tutup</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigasi Admin -->
+        <div class="flex overflow-x-auto gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <button onclick="switchAdminTab('profil')" id="tab-btn-profil" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-indigo-600 text-white transition">
+                <i class="fa-solid fa-id-card mr-1.5"></i> 1. Ubah Profil
+            </button>
+            <button onclick="switchAdminTab('aktivitas')" id="tab-btn-aktivitas" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-bolt mr-1.5"></i> 2. Aktivitas Saat Ini
+            </button>
+            <button onclick="switchAdminTab('karya')" id="tab-btn-karya" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-book-open mr-1.5"></i> 3. Kelola Karya
+            </button>
+            <button onclick="switchAdminTab('pendidikan')" id="tab-btn-pendidikan" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-graduation-cap mr-1.5"></i> 4. Pendidikan
+            </button>
+            <button onclick="switchAdminTab('pengalaman')" id="tab-btn-pengalaman" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-briefcase mr-1.5"></i> 5. Pengalaman
+            </button>
+            <button onclick="switchAdminTab('sertifikat')" id="tab-btn-sertifikat" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-award mr-1.5"></i> 6. Sertifikat
+            </button>
+            <button onclick="switchAdminTab('galeri')" id="tab-btn-galeri" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-images mr-1.5"></i> 7. Galeri Kegiatan
+            </button>
+        </div>
+
+        <!-- TAB 1: KELOLA PROFIL -->
+        <div id="panel-profil" class="admin-panel bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h2 class="font-display text-xl font-bold mb-6">Edit Informasi Profil</h2>
+            <form onsubmit="saveProfile(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1.5">Tulisan Berjalan (Header Paling Atas)</label>
+                    <input type="text" id="input-profile-running-text" placeholder="Contoh: Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    <p class="text-[11px] text-slate-500 mt-1">Kosongkan kolom ini jika ingin menyembunyikan bar tulisan berjalan di atas.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">Nama Lengkap</label>
+                    <input type="text" id="input-profile-name" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">Profesi / Jabatan Utama</label>
+                    <input type="text" id="input-profile-role" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">Lokasi (Kota, Negara)</label>
+                    <input type="text" id="input-profile-location" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">Email Kontak</label>
+                    <input type="email" id="input-profile-email" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">URL Instagram (Opsional)</label>
+                    <input type="url" id="input-profile-instagram" placeholder="https://instagram.com/username" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5">URL TikTok (Opsional)</label>
+                    <input type="url" id="input-profile-tiktok" placeholder="https://tiktok.com/@username" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                </div>
+
+                <!-- Tautan Tambahan Dinamis (Bisa Tambah Berapapun) -->
+                <div class="md:col-span-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">Tautan Tambahan Opsional (Bisa Tambah Berapapun)</label>
+                            <p class="text-[11px] text-slate-500">Pilih logo/ikon yang sesuai kebutuhan, masukkan nama tombol, dan URL tautan.</p>
+                        </div>
+                        <button type="button" onclick="addCustomLinkRow()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Tambah Link Baru
+                        </button>
+                    </div>
+                    <div id="custom-links-container" class="space-y-2.5"></div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1.5">Foto Profil (URL atau Upload File Maks. 5MB)</label>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="input-profile-photo" placeholder="https://..." oninput="updateProfilePreviewTransform()" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        <label class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-upload"></i> Upload Foto (Maks. 5MB)
+                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'input-profile-photo', updateProfilePreviewTransform)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Pengaturan Zoom & Posisi Kiri-Kanan / Atas-Bawah Foto Profil -->
+                <div class="md:col-span-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                    <div class="flex flex-col sm:flex-row items-center gap-5">
+                        <!-- Pratinjau Foto Interaktif (Bisa digeser langsung) -->
+                        <div class="flex flex-col items-center gap-1.5 shrink-0">
+                            <div id="profile-preview-box" class="w-28 h-28 rounded-2xl overflow-hidden ring-2 ring-indigo-500/40 bg-slate-200 dark:bg-slate-900 cursor-move select-none relative" title="Geser foto untuk mengatur posisi">
+                                <img id="profile-photo-preview" src="" alt="Pratinjau Foto" class="w-full h-full object-cover pointer-events-none transition-transform duration-75">
+                            </div>
+                            <span class="text-[10px] text-slate-500">Geser foto / gunakan penggeser</span>
+                        </div>
+
+                        <!-- Kontrol Slider Zoom, Horizontal, & Vertikal -->
+                        <div class="flex-1 w-full space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Sesuaikan Ukuran & Posisi Foto Profil</label>
+                                <button type="button" onclick="resetProfilePhotoAdjustment()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px] font-semibold hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+                                    Reset Posisi & Zoom
+                                </button>
+                            </div>
+
+                            <!-- Zoom -->
+                            <div>
+                                <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+                                    <span>Perbesar / Perkecil (Zoom)</span>
+                                    <span id="profile-zoom-label" class="font-bold text-indigo-600 dark:text-indigo-400">100%</span>
+                                </div>
+                                <input type="range" id="input-profile-zoom" min="50" max="220" value="100" oninput="updateProfilePreviewTransform()" class="w-full accent-indigo-600 cursor-pointer">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Kiri - Kanan -->
+                                <div>
+                                    <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+                                        <span>Kiri — Kanan</span>
+                                        <span id="profile-pos-x-label" class="font-semibold text-indigo-600 dark:text-indigo-400">50%</span>
+                                    </div>
+                                    <input type="range" id="input-profile-pos-x" min="0" max="100" value="50" oninput="updateProfilePreviewTransform()" class="w-full accent-indigo-600 cursor-pointer">
+                                </div>
+                                <!-- Atas - Bawah -->
+                                <div>
+                                    <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+                                        <span>Atas — Bawah</span>
+                                        <span id="profile-pos-y-label" class="font-semibold text-indigo-600 dark:text-indigo-400">50%</span>
+                                    </div>
+                                    <input type="range" id="input-profile-pos-y" min="0" max="100" value="50" oninput="updateProfilePreviewTransform()" class="w-full accent-indigo-600 cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-1.5">Bio Singkat</label>
+                    <textarea id="input-profile-bio" rows="3" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                    <button type="submit" id="btn-save-profil" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Profil
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TAB 2: KELOLA AKTIVITAS SAAT INI -->
+        <div id="panel-aktivitas" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-act-heading" class="font-display text-xl font-bold mb-6">Tambah Aktivitas Saat Ini</h2>
+                <form onsubmit="saveActivity(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="act-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Judul Aktivitas</label>
+                        <input type="text" id="act-title" required placeholder="Contoh: Penulisan Buku Antologi Puisi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Link Aktivitas (Opsional)</label>
+                        <input type="url" id="act-link" placeholder="https://..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Deskripsi Aktivitas</label>
+                        <textarea id="act-desc" rows="3" required placeholder="Jelaskan kegiatan atau proyek yang sedang dikerjakan..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetActivityForm()" id="btn-cancel-act" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-act" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Aktivitas
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Daftar Aktivitas Saat Ini (<span id="count-act">0</span>)</h3>
+                <div id="admin-act-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 3: KELOLA KARYA TULIS -->
+        <div id="panel-karya" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-karya-heading" class="font-display text-xl font-bold mb-6">Tambah Karya Tulis Baru</h2>
+                <form onsubmit="saveProject(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="karya-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Judul Karya Tulis</label>
+                        <input type="text" id="karya-title" required placeholder="Contoh: Jejak Aksara di Ujung Senja" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Jenis Karya Tulis</label>
+                        <select id="karya-category" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                            <option value="Buku">Buku</option>
+                            <option value="Jurnal">Jurnal</option>
+                            <option value="Opini">Opini</option>
+                            <option value="Puisi">Puisi</option>
+                            <option value="Cerpen">Cerpen</option>
+                            <option value="Koran">Koran</option>
+                            <option value="Media Tulisan Instagram">Media Tulisan Instagram</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Link Karya (Terintegrasi saat klik "Lihat Selengkapnya")</label>
+                        <input type="url" id="karya-link" placeholder="https://instagram.com/p/... atau https://jurnal... (Kosongkan jika Coming Soon)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 w-full">
+                            <input type="checkbox" id="karya-coming-soon" onchange="toggleKaryaComingSoonField()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                            <span class="text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-300">
+                                <i class="fa-solid fa-clock mr-1"></i> Tandai sebagai <strong>Coming Soon</strong> (Segera Terbit / Dalam Proses Publikasi)
+                            </span>
+                        </label>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Sampul / Gambar Karya (URL atau Upload File Maks. 5MB)</label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="karya-image" placeholder="https://..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                            <label class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Upload Gambar (Maks. 5MB)
+                                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'karya-image')">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Sinopsis / Deskripsi Singkat Karya</label>
+                        <textarea id="karya-desc" rows="3" required placeholder="Ringkasan isi karya, penerbit, atau media publikasi..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetProjectForm()" id="btn-cancel-karya" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-karya" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Karya
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Daftar Karya Tulis Terpublikasi (<span id="count-karya">0</span>)</h3>
+                <div id="admin-karya-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 4: KELOLA PENDIDIKAN (ALUR RINGKAS) -->
+        <div id="panel-pendidikan" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-edu-heading" class="font-display text-xl font-bold mb-6">Tambah Riwayat Pendidikan</h2>
+                <form onsubmit="saveEducation(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="edu-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Nama Sekolah / Perguruan Tinggi</label>
+                        <input type="text" id="edu-school" required placeholder="Contoh: Universitas Negeri Malang" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Tahun / Periode</label>
+                        <input type="text" id="edu-year" required placeholder="Contoh: 2019 - 2023" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Fakultas (Opsional)</label>
+                        <input type="text" id="edu-faculty" placeholder="Contoh: Fakultas Ilmu Pendidikan (Kosongkan jika SMA/SMK)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Jurusan / Program Studi</label>
+                        <input type="text" id="edu-major" required placeholder="Contoh: S1 Teknologi Pendidikan / IPA" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetEduForm()" id="btn-cancel-edu" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-edu" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Pendidikan
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Alur Pendidikan Tersimpan (<span id="count-edu">0</span>)</h3>
+                <div id="admin-edu-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 5: KELOLA PENGALAMAN -->
+        <div id="panel-pengalaman" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-exp-heading" class="font-display text-xl font-bold mb-6">Tambah Pengalaman Baru</h2>
+                <form onsubmit="saveExperience(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="exp-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Posisi / Jabatan</label>
+                        <input type="text" id="exp-role" required placeholder="Contoh: Redaktur / Pendidik" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Instansi / Perusahaan / Organisasi</label>
+                        <input type="text" id="exp-company" required placeholder="Contoh: Media Literasi Nusantara" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Periode Waktu</label>
+                        <input type="text" id="exp-period" required placeholder="Contoh: Jan 2023 - Sekarang" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Deskripsi Tugas & Pencapaian</label>
+                        <textarea id="exp-desc" rows="3" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetExpForm()" id="btn-cancel-exp" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-exp" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Pengalaman
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Daftar Pengalaman Tersimpan (<span id="count-exp">0</span>)</h3>
+                <div id="admin-exp-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 6: KELOLA SERTIFIKAT & PENGHARGAAN -->
+        <div id="panel-sertifikat" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-cert-heading" class="font-display text-xl font-bold mb-6">Upload Sertifikat / Penghargaan Baru</h2>
+                <form onsubmit="saveCertificate(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="cert-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Nama Sertifikat / Penghargaan</label>
+                        <input type="text" id="cert-title" required placeholder="Contoh: Penulis Terpilih Nasional" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Penerbit / Penyelenggara</label>
+                        <input type="text" id="cert-issuer" required placeholder="Contoh: Kementerian Pendidikan & Kebudayaan" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Tahun Terbit</label>
+                        <input type="text" id="cert-year" required placeholder="Contoh: 2024" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Link URL Sertifikat / Kredensial (Opsional)</label>
+                        <input type="url" id="cert-link" placeholder="https://drive.google.com/... atau https://..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">File Gambar Sertifikat (URL / Upload Maks. 5MB)</label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="cert-image" placeholder="https://..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                            <label class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-upload"></i> Upload Foto (Maks. 5MB)
+                                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'cert-image')">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetCertForm()" id="btn-cancel-cert" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-cert" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Sertifikat
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Daftar Sertifikat Tersimpan (<span id="count-cert">0</span>)</h3>
+                <div id="admin-cert-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 7: KELOLA GALERI KEGIATAN -->
+        <div id="panel-galeri" class="admin-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 id="form-galeri-heading" class="font-display text-xl font-bold mb-6">Tambah Foto Galeri Kegiatan</h2>
+                <form onsubmit="saveGallery(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <input type="hidden" id="galeri-id">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Nama Kegiatan</label>
+                        <input type="text" id="galeri-title" required placeholder="Contoh: Seminar Nasional Literasi Digital" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1.5">Link URL Kegiatan (Opsional)</label>
+                        <input type="url" id="galeri-link" placeholder="https://instagram.com/p/... atau https://..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Foto Kegiatan (URL atau Upload File Maks. 5MB)</label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="galeri-image" placeholder="https://..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                            <label class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Upload Foto (Maks. 5MB)
+                                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'galeri-image')">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold mb-1.5">Deskripsi Kegiatan</label>
+                        <textarea id="galeri-desc" rows="3" required placeholder="Ceritakan momen, lokasi, atau ringkasan kegiatan..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end gap-3">
+                        <button type="button" onclick="resetGalleryForm()" id="btn-cancel-galeri" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Batal Edit</button>
+                        <button type="submit" id="btn-save-galeri" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-globe"></i> Simpan & Publikasikan Galeri
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-4">Daftar Galeri Kegiatan Tersimpan (<span id="count-galeri">0</span>)</h3>
+                <div id="admin-galeri-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="mt-20 border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <div class="max-w-6xl mx-auto px-4">
+            <p>&copy; <span id="footer-year"></span> <span id="footer-name" class="font-semibold text-slate-700 dark:text-slate-200">Portofolio</span>. Seluruh hak cipta dilindungi.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA JAVASCRIPT (STATE MANAGEMENT, CRUD, GOOGLE SHEETS SYNC)        -->
+    <!-- ===================================================================== -->
+    <script>
+        const DEFAULT_ADMIN_PASSWORD = "rioga181100";
+        // Tempelkan URL Web App Google Apps Script Anda di sini agar otomatis terhubung saat di-upload ke GitHub:
+        const DEFAULT_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyjDny4yug9cNz_jRoN8kL2zBzeGoMCenkbPhQQARKFN5n4_i5hJwGGrYLdrfyvCwbh/exec";
+        let isAdminLoggedIn = false;
+
+        function getCurrentAdminPassword() {
+            if (appData && appData.adminPassword && String(appData.adminPassword).trim()) {
+                return String(appData.adminPassword).trim();
+            }
+            const stored = localStorage.getItem('admin_password_v1');
+            return (stored && stored.trim()) ? stored.trim() : DEFAULT_ADMIN_PASSWORD;
+        }
+
+        const DEFAULT_DATA = {
+            adminPassword: DEFAULT_ADMIN_PASSWORD,
+            profile: {
+                runningText: "Rioga Fransistyawan, M.Pd | Berbagi Proses & Makna",
+                name: "Rioga Fransistyawan, M.Pd",
+                role: "Penulis, Akademisi & Kreator Konten",
+                location: "Jember, Jawa Timur",
+                email: "email@domain.com",
+                instagram: "https://instagram.com/",
+                tiktok: "https://tiktok.com/",
+                customLinks: [],
+                photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80",
+                photoZoom: 100,
+                photoPosX: 50,
+                photoPosY: 50,
+                bio: "Berbagi proses, gagasan, dan makna melalui karya tulis ilmiah, sastra, opini media massa, serta konten edukasi digital."
+            },
+            activities: [
+                {
+                    id: "act-1",
+                    title: "Penyusunan Buku Antologi & Refleksi Pendidikan",
+                    description: "Sedang merampungkan naskah buku reflektif mengenai dinamika literasi, pendidikan karakter, dan pengalaman belajar bermakna.",
+                    link: "https://instagram.com/"
+                },
+                {
+                    id: "act-2",
+                    title: "Kurasi Tulisan Opini & Esai Mingguan",
+                    description: "Menulis dan mempublikasikan gagasan seputar isu pendidikan, sosial, dan kebudayaan di media massa maupun kanal digital.",
+                    link: "https://example.com"
+                }
+            ],
+            education: [
+                {
+                    id: "edu-1",
+                    school: "Universitas Negeri Malang",
+                    faculty: "Sekolah Pascasarjana",
+                    major: "S2 Pendidikan Dasar / Teknologi Pembelajaran",
+                    year: "2022 - 2024"
+                },
+                {
+                    id: "edu-2",
+                    school: "Universitas Jember",
+                    faculty: "Fakultas Keguruan dan Ilmu Pendidikan",
+                    major: "S1 Pendidikan",
+                    year: "2018 - 2022"
+                }
+            ],
+            experience: [
+                {
+                    id: "exp-1",
+                    role: "Penulis Lepas & Kontributor Opini",
+                    company: "Media Massa & Jurnal Pendidikan",
+                    period: "2021 - Sekarang",
+                    description: "Menulis artikel opini, esai pendidikan, resensi buku, serta publikasi karya ilmiah pada jurnal terakreditasi."
+                },
+                {
+                    id: "exp-2",
+                    role: "Pendidik & Fasilitator Literasi",
+                    company: "Komunitas Literasi & Akademik",
+                    period: "2020 - Sekarang",
+                    description: "Menginisiasi ruang diskusi kepenulisan kreatif, pendampingan karya tulis ilmiah, dan pengembangan media ajar."
+                }
+            ],
+            projects: [
+                {
+                    id: "proj-1",
+                    title: "Merawat Nalar Literasi di Era Digital",
+                    category: "Buku",
+                    image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
+                    description: "Buku kumpulan gagasan mengenai strategi menumbuhkan budaya baca-tulis kritis bagi generasi muda.",
+                    link: "https://example.com"
+                },
+                {
+                    id: "proj-2",
+                    title: "Inovasi Pembelajaran Berbasis Refleksi Kritis",
+                    category: "Jurnal",
+                    image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=800&q=80",
+                    description: "Artikel jurnal ilmiah yang mengkaji efektivitas pendekatan reflektif dalam meningkatkan pemahaman konseptual.",
+                    link: "https://example.com"
+                },
+                {
+                    id: "proj-3",
+                    title: "Catatan Senja & Ruang Sunyi",
+                    category: "Puisi",
+                    image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=80",
+                    description: "Antologi puisi dan prosa liris tentang perjalanan hidup, kerinduan, dan pemaknaan keseharian.",
+                    link: "https://instagram.com/"
+                }
+            ],
+            certificates: [
+                {
+                    id: "cert-1",
+                    title: "Penulis Artikel Ilmiah Terakreditasi",
+                    issuer: "Lembaga Publikasi Ilmiah Nasional",
+                    year: "2024",
+                    link: "",
+                    image: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80"
+                },
+                {
+                    id: "cert-2",
+                    title: "Penghargaan Penulis Opini Terbaik",
+                    issuer: "Forum Literasi Nusantara",
+                    year: "2023",
+                    link: "",
+                    image: "https://images.unsplash.com/photo-1589330694653-ded6df03f754?auto=format&fit=crop&w=800&q=80"
+                }
+            ],
+            gallery: [
+                {
+                    id: "gal-1",
+                    title: "Diskusi & Bedah Buku Literasi Pendidikan",
+                    image: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80",
+                    description: "Sesi berbagi gagasan bersama mahasiswa dan pegiat literasi mengenai penguatan budaya membaca dan menulis.",
+                    link: "https://instagram.com/"
+                },
+                {
+                    id: "gal-2",
+                    title: "Lokakarya Penulisan Karya Ilmiah & Opini",
+                    image: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=80",
+                    description: "Pendampingan teknis penyusunan artikel opini media massa serta publikasi jurnal akademik.",
+                    link: ""
+                }
+            ]
+        };
+
+        let appData = loadData();
+
+        // Status tampilkan semua / ringkas (maks. 6 item di beranda)
+        const PUBLIC_ITEM_LIMIT = 6;
+        const expandedPublicSections = {
+            experience: false,
+            projects: false,
+            certificates: false,
+            gallery: false
+        };
+
+        function togglePublicSectionExpand(sectionKey) {
+            expandedPublicSections[sectionKey] = !expandedPublicSections[sectionKey];
+            if (sectionKey === 'experience') renderExperience();
+            else if (sectionKey === 'projects') renderProjects();
+            else if (sectionKey === 'certificates') renderCertificates();
+            else if (sectionKey === 'gallery') renderGallery();
+        }
+
+        function renderMoreToggleButton(wrapId, sectionKey, totalItems) {
+            const wrap = document.getElementById(wrapId);
+            if (!wrap) return;
+            if (totalItems <= PUBLIC_ITEM_LIMIT) {
+                wrap.classList.add('hidden');
+                wrap.innerHTML = '';
+                return;
+            }
+            const isExpanded = Boolean(expandedPublicSections[sectionKey]);
+            const remaining = totalItems - PUBLIC_ITEM_LIMIT;
+            wrap.classList.remove('hidden');
+            wrap.innerHTML = `
+                <button type="button" onclick="togglePublicSectionExpand('${sectionKey}')"
+                    class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-semibold text-sm border border-indigo-200 dark:border-slate-700 shadow-sm hover:shadow transition">
+                    ${isExpanded
+                        ? `<i class="fa-solid fa-chevron-up text-xs"></i> Tampilkan Lebih Sedikit`
+                        : `<i class="fa-solid fa-chevron-down text-xs"></i> Lihat Lainnya (${remaining} lagi)`}
+                </button>
+            `;
+        }
+
+        // Pilihan ikon untuk tautan tambahan di profil
+        const CUSTOM_ICON_OPTIONS = [
+            { value: "fa-solid fa-globe", label: "Website / Blog" },
+            { value: "fa-brands fa-youtube", label: "YouTube" },
+            { value: "fa-brands fa-x-twitter", label: "X / Twitter" },
+            { value: "fa-brands fa-facebook", label: "Facebook" },
+            { value: "fa-brands fa-threads", label: "Threads" },
+            { value: "fa-brands fa-medium", label: "Medium" },
+            { value: "fa-brands fa-telegram", label: "Telegram" },
+            { value: "fa-brands fa-spotify", label: "Spotify" },
+            { value: "fa-brands fa-linkedin", label: "LinkedIn" },
+            { value: "fa-brands fa-github", label: "GitHub" },
+            { value: "fa-solid fa-book", label: "Katalog Buku" },
+            { value: "fa-solid fa-newspaper", label: "Media / Publikasi" }
+        ];
+
+        // ==================== SINKRONISASI GOOGLE SHEETS (GITHUB PAGES) ====================
+        let lastSheetsSyncTimestamp = null;
+
+        function getSheetsWebAppUrl() {
+            const savedUrl = localStorage.getItem('sheets_webapp_url');
+            return (savedUrl && savedUrl.trim()) ? savedUrl.trim() : DEFAULT_SHEETS_WEBAPP_URL.trim();
+        }
+
+        function updateSheetsStatusUI(message, isError = false) {
+            const statusEl = document.getElementById('sheets-sync-status');
+            if (!statusEl) return;
+            statusEl.textContent = message;
+            statusEl.className = isError
+                ? 'text-[11px] text-rose-600 dark:text-rose-400 font-medium'
+                : 'text-[11px] text-emerald-600 dark:text-emerald-400 font-medium';
+        }
+
+        function saveSheetsWebAppUrl() {
+            const input = document.getElementById('sheets-webapp-url');
+            if (!input) return;
+            const url = input.value.trim();
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('URL harus berawalan https://script.google.com/...', 'error');
+                updateSheetsStatusUI('Format URL tidak valid. Gunakan URL Web App berawalan https://script.google.com/', true);
+                return;
+            }
+            localStorage.setItem('sheets_webapp_url', url);
+            if (url) {
+                updateSheetsStatusUI('Terhubung! Mengirim & menyinkronkan data ke Google Sheets...');
+                pushToGoogleSheets().then(success => {
+                    if (success) {
+                        updateSheetsStatusUI('Aktif & tersinkronisasi otomatis dengan Google Sheets.');
+                        showToast('Berhasil terhubung & tersinkron ke Google Sheets!');
+                    } else {
+                        updateSheetsStatusUI('URL tersimpan, namun gagal terhubung. Pastikan akses Web App disetel ke "Siapa saja (Anyone)".', true);
+                    }
+                });
+            } else {
+                updateSheetsStatusUI('Sinkronisasi Google Sheets dinonaktifkan.');
+                showToast('URL Google Sheets dihapus.');
+            }
+        }
+
+        async function pushToGoogleSheets() {
+            const webAppUrl = getSheetsWebAppUrl();
+            if (!webAppUrl) return false;
+            try {
+                // Pastikan semua gambar base64 yang tersimpan sudah ringan agar tidak ditolak batas ukuran Google Apps Script
+                await optimizeAllStoredImages();
+                saveDataToStorage();
+
+                // Menggunakan text/plain agar bebas preflight CORS browser saat dikirim dari GitHub Pages
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ data: appData })
+                });
+                if (!res.ok) return false;
+                const result = await res.json();
+                if (result && result.status === 'success') {
+                    lastSheetsSyncTimestamp = Date.now();
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                console.warn('Gagal mengirim data ke Google Sheets:', err);
+                return false;
+            }
+        }
+
+        function fetchSheetsViaJsonp(webAppUrl) {
+            return new Promise((resolve) => {
+                const callbackName = 'portfolioSheetsCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                let settled = false;
+
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+                };
+
+                const timer = setTimeout(() => {
+                    if (!settled) {
+                        settled = true;
+                        cleanup();
+                        resolve(null);
+                    }
+                }, 8000);
+
+                window[callbackName] = (result) => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        cleanup();
+                        resolve(result);
+                    }
+                };
+
+                script.onerror = () => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        cleanup();
+                        resolve(null);
+                    }
+                };
+
+                const sep = webAppUrl.includes('?') ? '&' : '?';
+                script.src = `${webAppUrl}${sep}callback=${encodeURIComponent(callbackName)}&t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        function applyRemotePortfolioData(parsed) {
+            if (!parsed || !parsed.profile) return;
+            if (!Array.isArray(parsed.activities)) parsed.activities = [];
+            if (!Array.isArray(parsed.gallery)) parsed.gallery = [];
+            if (!Array.isArray(parsed.profile.customLinks)) parsed.profile.customLinks = [];
+            if (parsed.adminPassword) {
+                localStorage.setItem('admin_password_v1', parsed.adminPassword);
+            }
+            const incomingJson = JSON.stringify(parsed);
+            const currentJson = JSON.stringify(appData);
+            if (incomingJson !== currentJson) {
+                appData = parsed;
+                localStorage.setItem('portfolio_data_v1', incomingJson);
+                renderAll();
+            }
+            lastSheetsSyncTimestamp = Date.now();
+        }
+
+        async function syncFromGoogleSheets() {
+            const webAppUrl = getSheetsWebAppUrl();
+            if (!webAppUrl) return;
+            try {
+                const separator = webAppUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${webAppUrl}${separator}t=${Date.now()}`, { cache: 'no-store' });
+                if (res.ok) {
+                    const result = await res.json();
+                    if (result && result.status === 'success' && result.data) {
+                        applyRemotePortfolioData(result.data);
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Fetch langsung gagal, mencoba jalur cadangan JSONP:', err);
+            }
+
+            const jsonpResult = await fetchSheetsViaJsonp(webAppUrl);
+            if (jsonpResult && jsonpResult.status === 'success' && jsonpResult.data) {
+                applyRemotePortfolioData(jsonpResult.data);
+            }
+        }
+
+        function startAutoSheetsSync() {
+            if (!getSheetsWebAppUrl()) return;
+            // Sinkronisasi ulang saat tab kembali aktif atau setiap 60 detik di tampilan publik
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    syncFromGoogleSheets();
+                }
+            });
+            setInterval(() => {
+                const isAdminOpen = !document.getElementById('admin-view').classList.contains('hidden');
+                if (!document.hidden && !isAdminOpen) {
+                    syncFromGoogleSheets();
+                }
+            }, 60000);
+        }
+
+        function openPublicPublishModal() {
+            const modal = document.getElementById('public-publish-modal');
+            const urlInput = document.getElementById('sheets-webapp-url');
+            const currentUrl = getSheetsWebAppUrl();
+            if (urlInput) urlInput.value = currentUrl;
+            if (currentUrl) {
+                const syncNote = lastSheetsSyncTimestamp
+                    ? ` (Terakhir sinkron: ${new Date(lastSheetsSyncTimestamp).toLocaleTimeString('id-ID')})`
+                    : '';
+                updateSheetsStatusUI(`Status: Terhubung dengan Google Sheets${syncNote}.`);
+            } else {
+                updateSheetsStatusUI('Status: Belum terhubung ke Google Sheets.', true);
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closePublicPublishModal() {
+            document.getElementById('public-publish-modal').classList.add('hidden');
+        }
+
+        function exportPublishedHtml() {
+            try {
+                const wasAdmin = !document.getElementById('admin-view').classList.contains('hidden');
+                if (wasAdmin) {
+                    document.getElementById('admin-view').classList.add('hidden');
+                    document.getElementById('public-view').classList.remove('hidden');
+                }
+                document.getElementById('public-publish-modal').classList.add('hidden');
+
+                let htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const currentSheetsUrl = getSheetsWebAppUrl();
+                htmlContent = htmlContent.replace(
+                    /const DEFAULT_SHEETS_WEBAPP_URL\s*=\s*".*?";/,
+                    `const DEFAULT_SHEETS_WEBAPP_URL = ${JSON.stringify(currentSheetsUrl)};`
+                );
+                const serializedData = JSON.stringify(appData).replace(/</g, '\\u003c');
+                htmlContent = htmlContent.replace(
+                    /const DEFAULT_DATA\s*=\s*\{[\s\S]*?\};\s*(?=\n\s*let appData)/,
+                    `const DEFAULT_DATA = ${serializedData};\n`
+                );
+
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const downloadUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = 'index.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(downloadUrl);
+
+                if (wasAdmin) {
+                    document.getElementById('public-view').classList.add('hidden');
+                    document.getElementById('admin-view').classList.remove('hidden');
+                }
+                showToast('File index.html siap upload ke GitHub berhasil diunduh!');
+            } catch (err) {
+                showToast('Gagal mengunduh index.html: ' + err.message, 'error');
+            }
+        }
+
+        // ==================== PENYIMPANAN & MUAT DATA ====================
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('portfolio_data_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (!Array.isArray(parsed.activities)) {
+                        parsed.activities = JSON.parse(JSON.stringify(DEFAULT_DATA.activities));
+                    }
+                    if (!Array.isArray(parsed.gallery)) {
+                        parsed.gallery = JSON.parse(JSON.stringify(DEFAULT_DATA.gallery));
+                    }
+                    if (!Array.isArray(parsed.profile.customLinks)) {
+                        parsed.profile.customLinks = [];
+                    }
+                    return parsed;
+                }
+            } catch (e) {
+                console.error("Gagal membaca localStorage:", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveDataToStorage() {
+            try {
+                const serialized = JSON.stringify(appData);
+                localStorage.setItem('portfolio_data_v1', serialized);
+                return { ok: true, localSaved: true };
+            } catch (e) {
+                console.warn("Penyimpanan lokal browser penuh:", e);
+                return { ok: true, localSaved: false };
+            }
+        }
+
+        async function publishSectionWithFeedback(btnId, sectionLabel) {
+            const btn = document.getElementById(btnId);
+            const originalHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
+            }
+
+            const storageRes = saveDataToStorage();
+            const hasSheets = Boolean(getSheetsWebAppUrl());
+            let syncedToSheets = false;
+
+            if (hasSheets) {
+                syncedToSheets = await pushToGoogleSheets();
+            }
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+
+            if (hasSheets && syncedToSheets) {
+                showToast(`${sectionLabel} berhasil disimpan & disinkronkan ke Google Sheets!`);
+            } else if (!storageRes.localSaved && !hasSheets) {
+                showToast("Memori browser penuh! Hubungkan URL Google Sheets atau gunakan tautan URL gambar.", "error");
+            } else if (hasSheets) {
+                showToast(`${sectionLabel} tersimpan lokal. Periksa koneksi/izin Google Sheets.`);
+            } else {
+                showToast(`${sectionLabel} berhasil disimpan! Hubungkan URL Google Sheets agar tampil publik.`);
+            }
+        }
+        // ==================== UPLOAD & KOMPRESI OTOMATIS FILE GAMBAR ====================
+        function compressDataUrl(dataUrl, maxDimension = 720, quality = 0.68) {
+            return new Promise((resolve) => {
+                if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+                    resolve(dataUrl);
+                    return;
+                }
+                const img = new Image();
+                img.onload = function() {
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Kompresi otomatis ke JPEG ringan (~40-80 KB) agar cepat terpublish ke beranda & Google Sheets
+                    const compressed = canvas.toDataURL('image/jpeg', quality);
+                    resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        function compressImageFile(file, maxDimension = 720, quality = 0.68) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    const compressed = await compressDataUrl(e.target.result, maxDimension, quality);
+                    resolve(compressed);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Mengoptimalkan otomatis foto lama berukuran besar pada Karya, Sertifikat, Galeri, & Profil sebelum publish
+        async function optimizeAllStoredImages() {
+            const MAX_SAFE_BASE64_LEN = 110000; // ~80 KB per gambar
+            if (appData.profile && appData.profile.photo && appData.profile.photo.startsWith('data:image/') && appData.profile.photo.length > MAX_SAFE_BASE64_LEN) {
+                appData.profile.photo = await compressDataUrl(appData.profile.photo, 500, 0.70);
+            }
+            const collections = ['projects', 'certificates', 'gallery'];
+            for (const col of collections) {
+                if (!Array.isArray(appData[col])) continue;
+                for (let i = 0; i < appData[col].length; i++) {
+                    const imgVal = appData[col][i].image;
+                    if (imgVal && imgVal.startsWith('data:image/') && imgVal.length > MAX_SAFE_BASE64_LEN) {
+                        appData[col][i].image = await compressDataUrl(imgVal, 720, 0.66);
+                    }
+                }
+            }
+        }
+
+        async function handleImageUpload(event, targetInputId, callback) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const maxSize = 15 * 1024 * 1024; // Maksimal 15MB sebelum kompresi otomatis
+            if (file.size > maxSize) {
+                showToast("Ukuran file terlalu besar (maksimal 15MB).", "error");
+                event.target.value = "";
+                return;
+            }
+
+            try {
+                const isProfile = targetInputId === 'input-profile-photo';
+                const compressedUrl = await compressImageFile(file, isProfile ? 500 : 720, 0.68);
+                const approxKb = Math.round((compressedUrl.length * 3) / 4 / 1024);
+                document.getElementById(targetInputId).value = compressedUrl;
+                if (typeof callback === 'function') callback();
+                showToast(`Foto otomatis dikompresi ringan (${approxKb} KB) & siap dipublikasikan!`);
+            } catch (err) {
+                showToast("Gagal memproses gambar. Silakan coba file lain.", "error");
+            }
+        }
+
+        // ==================== RENDER TAMPILAN BERANDA & ADMIN ====================
+        function renderAll() {
+            renderProfile();
+            renderActivities();
+            renderEducation();
+            renderExperience();
+            renderProjects();
+            renderCertificates();
+            renderGallery();
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function renderProfile() {
+            const p = appData.profile;
+
+            // Tulisan Berjalan
+            const runningBar = document.getElementById('running-text-bar');
+            const runningText = (p.runningText || '').trim();
+            if (runningText) {
+                runningBar.classList.remove('hidden');
+                document.querySelectorAll('.running-text-item span').forEach(el => {
+                    el.textContent = runningText;
+                });
+            } else {
+                runningBar.classList.add('hidden');
+            }
+
+            document.getElementById('nav-brand-name').textContent = 'Portofolio';
+            document.getElementById('footer-name').textContent = p.name;
+            document.getElementById('profile-name').textContent = p.name;
+            document.getElementById('profile-role').textContent = p.role;
+            document.getElementById('profile-location').textContent = p.location;
+            document.getElementById('profile-email').textContent = p.email;
+            document.getElementById('profile-email-btn').href = `mailto:${p.email}`;
+            document.getElementById('profile-bio').textContent = p.bio;
+
+            // Foto Profil + Zoom & Posisi Kiri-Kanan / Atas-Bawah
+            const photoEl = document.getElementById('profile-photo');
+            photoEl.src = p.photo || 'https://placehold.co/400x400/4f46e5/ffffff?text=Foto+Profil';
+            const zoom = Number(p.photoZoom) || 100;
+            const posX = p.photoPosX !== undefined ? Number(p.photoPosX) : 50;
+            const posY = p.photoPosY !== undefined ? Number(p.photoPosY) : 50;
+            photoEl.style.objectPosition = `${posX}% ${posY}%`;
+            photoEl.style.transformOrigin = `${posX}% ${posY}%`;
+            photoEl.style.transform = `scale(${zoom / 100})`;
+
+            // Render Media Sosial & Tautan Opsional
+            const socialsContainer = document.getElementById('profile-socials');
+            let socialHtml = '';
+            if (p.instagram && p.instagram.trim()) {
+                socialHtml += `
+                    <a href="${escapeHtml(p.instagram)}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 hover:bg-pink-100 dark:hover:bg-pink-900/50 text-xs font-semibold transition">
+                        <i class="fa-brands fa-instagram text-sm"></i> Instagram
+                    </a>`;
+            }
+            if (p.tiktok && p.tiktok.trim()) {
+                socialHtml += `
+                    <a href="${escapeHtml(p.tiktok)}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                        <i class="fa-brands fa-tiktok text-sm"></i> TikTok
+                    </a>`;
+            }
+            if (Array.isArray(p.customLinks)) {
+                p.customLinks.forEach(item => {
+                    if (item && item.url && item.url.trim()) {
+                        socialHtml += `
+                            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition">
+                                <i class="${escapeHtml(item.icon || 'fa-solid fa-link')} text-sm"></i> ${escapeHtml(item.label || 'Tautan')}
+                            </a>`;
+                    }
+                });
+            }
+            socialsContainer.innerHTML = socialHtml;
+
+            // Isi form profil di admin
+            document.getElementById('input-profile-running-text').value = p.runningText || '';
+            document.getElementById('input-profile-name').value = p.name;
+            document.getElementById('input-profile-role').value = p.role;
+            document.getElementById('input-profile-location').value = p.location;
+            document.getElementById('input-profile-email').value = p.email;
+            document.getElementById('input-profile-instagram').value = p.instagram || '';
+            document.getElementById('input-profile-tiktok').value = p.tiktok || '';
+            document.getElementById('input-profile-photo').value = p.photo || '';
+            document.getElementById('input-profile-zoom').value = zoom;
+            document.getElementById('input-profile-pos-x').value = posX;
+            document.getElementById('input-profile-pos-y').value = posY;
+            document.getElementById('input-profile-bio').value = p.bio;
+
+            renderCustomLinksAdmin(p.customLinks || []);
+            updateProfilePreviewTransform();
+        }
+
+        function updateProfilePreviewTransform() {
+            const urlInput = document.getElementById('input-profile-photo');
+            const zoomInput = document.getElementById('input-profile-zoom');
+            const posXInput = document.getElementById('input-profile-pos-x');
+            const posYInput = document.getElementById('input-profile-pos-y');
+            const previewImg = document.getElementById('profile-photo-preview');
+            if (!previewImg) return;
+
+            const src = (urlInput && urlInput.value.trim()) ? urlInput.value.trim() : 'https://placehold.co/400x400/4f46e5/ffffff?text=Foto+Profil';
+            const zoom = zoomInput ? Number(zoomInput.value) : 100;
+            const posX = posXInput ? Number(posXInput.value) : 50;
+            const posY = posYInput ? Number(posYInput.value) : 50;
+
+            previewImg.src = src;
+            previewImg.style.objectPosition = `${posX}% ${posY}%`;
+            previewImg.style.transformOrigin = `${posX}% ${posY}%`;
+            previewImg.style.transform = `scale(${zoom / 100})`;
+
+            const zoomLabel = document.getElementById('profile-zoom-label');
+            const posXLabel = document.getElementById('profile-pos-x-label');
+            const posYLabel = document.getElementById('profile-pos-y-label');
+            if (zoomLabel) zoomLabel.textContent = `${zoom}%`;
+            if (posXLabel) posXLabel.textContent = `${posX}%`;
+            if (posYLabel) posYLabel.textContent = `${posY}%`;
+        }
+
+        function resetProfilePhotoAdjustment() {
+            document.getElementById('input-profile-zoom').value = 100;
+            document.getElementById('input-profile-pos-x').value = 50;
+            document.getElementById('input-profile-pos-y').value = 50;
+            updateProfilePreviewTransform();
+        }
+
+        // Drag interaktif pada kotak pratinjau foto profil
+        (function setupProfilePreviewDrag() {
+            const box = document.getElementById('profile-preview-box');
+            if (!box) return;
+            let isDragging = false;
+            let startX = 0, startY = 0, startPosX = 50, startPosY = 50;
+
+            const onDown = (clientX, clientY) => {
+                isDragging = true;
+                startX = clientX;
+                startY = clientY;
+                startPosX = Number(document.getElementById('input-profile-pos-x').value) || 50;
+                startPosY = Number(document.getElementById('input-profile-pos-y').value) || 50;
+            };
+            const onMove = (clientX, clientY) => {
+                if (!isDragging) return;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                const nextX = Math.max(0, Math.min(100, Math.round(startPosX - dx * 0.7)));
+                const nextY = Math.max(0, Math.min(100, Math.round(startPosY - dy * 0.7)));
+                document.getElementById('input-profile-pos-x').value = nextX;
+                document.getElementById('input-profile-pos-y').value = nextY;
+                updateProfilePreviewTransform();
+            };
+            const onUp = () => { isDragging = false; };
+
+            box.addEventListener('mousedown', e => { e.preventDefault(); onDown(e.clientX, e.clientY); });
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onUp);
+
+            box.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (isDragging && e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', onUp);
+        })();
+
+        // Tautan Tambahan Dinamis di Admin Profil
+        function renderCustomLinksAdmin(links) {
+            const container = document.getElementById('custom-links-container');
+            if (!container) return;
+            if (!links || links.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada tautan tambahan. Klik "Tambah Link Baru" untuk menambahkan.</p>`;
+                return;
+            }
+            container.innerHTML = links.map(link => {
+                const optionsHtml = CUSTOM_ICON_OPTIONS.map(opt =>
+                    `<option value="${opt.value}" ${link.icon === opt.value ? 'selected' : ''}>${opt.label}</option>`
+                ).join('');
+                return `
+                    <div class="custom-link-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div class="sm:col-span-3">
+                            <select class="custom-link-icon w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <input type="text" value="${escapeHtml(link.label || '')}" placeholder="Nama Tombol (mis. YouTube)" class="custom-link-label w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <input type="url" value="${escapeHtml(link.url || '')}" placeholder="https://..." class="custom-link-url w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                        </div>
+                        <div class="sm:col-span-1 flex justify-end">
+                            <button type="button" onclick="this.closest('.custom-link-row').remove()" title="Hapus tautan" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addCustomLinkRow() {
+            const container = document.getElementById('custom-links-container');
+            if (container.querySelector('p')) {
+                container.innerHTML = '';
+            }
+            const optionsHtml = CUSTOM_ICON_OPTIONS.map(opt =>
+                `<option value="${opt.value}">${opt.label}</option>`
+            ).join('');
+            const row = document.createElement('div');
+            row.className = 'custom-link-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700';
+            row.innerHTML = `
+                <div class="sm:col-span-3">
+                    <select class="custom-link-icon w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                        ${optionsHtml}
+                    </select>
+                </div>
+                <div class="sm:col-span-4">
+                    <input type="text" placeholder="Nama Tombol (mis. YouTube)" class="custom-link-label w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                </div>
+                <div class="sm:col-span-4">
+                    <input type="url" placeholder="https://..." class="custom-link-url w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                </div>
+                <div class="sm:col-span-1 flex justify-end">
+                    <button type="button" onclick="this.closest('.custom-link-row').remove()" title="Hapus tautan" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        // Render Aktivitas Saat Ini
+        function renderActivities() {
+            const list = document.getElementById('activities-list');
+            const adminList = document.getElementById('admin-act-list');
+            const items = appData.activities || [];
+            document.getElementById('count-act').textContent = items.length;
+
+            if (items.length === 0) {
+                list.innerHTML = `<p class="text-slate-500 text-sm col-span-full">Belum ada aktivitas yang ditampilkan.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada aktivitas tersimpan.</p>`;
+                return;
+            }
+
+            list.innerHTML = items.map(act => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                    <div class="space-y-2.5">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-bold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sedang Berlangsung
+                        </span>
+                        <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(act.title)}</h3>
+                        <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(act.description)}</p>
+                    </div>
+                    ${act.link && act.link.trim() ? `
+                        <div class="pt-1">
+                            <a href="${escapeHtml(act.link)}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2 text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                Akses Tautan <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+
+            adminList.innerHTML = items.map((act, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(act.title)}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(act.description)}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="activities" data-id="${escapeHtml(act.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="activities" data-id="${escapeHtml(act.id)}" ${idx === items.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="activities" data-id="${escapeHtml(act.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="activities" data-id="${escapeHtml(act.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Pendidikan (Alur Simpel: Sekolah, Fakultas jika ada, Jurusan)
+        function renderEducation() {
+            const list = document.getElementById('education-list');
+            const adminList = document.getElementById('admin-edu-list');
+            document.getElementById('count-edu').textContent = appData.education.length;
+
+            if (appData.education.length === 0) {
+                list.innerHTML = `<p class="text-slate-500 text-sm">Belum ada riwayat pendidikan.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada riwayat pendidikan tersimpan.</p>`;
+                return;
+            }
+
+            list.innerHTML = appData.education.map(edu => `
+                <div class="relative">
+                    <span class="absolute -left-[33px] sm:-left-[41px] top-1.5 w-4 h-4 rounded-full bg-indigo-600 ring-4 ring-indigo-100 dark:ring-indigo-950"></span>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">${escapeHtml(edu.school)}</h3>
+                            ${edu.faculty && edu.faculty.trim() ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(edu.faculty)}</p>` : ''}
+                            <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">${escapeHtml(edu.major)}</p>
+                        </div>
+                        <span class="self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 shrink-0">
+                            ${escapeHtml(edu.year)}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+
+            adminList.innerHTML = appData.education.map((edu, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(edu.school)} <span class="text-xs font-normal text-slate-400">(${escapeHtml(edu.year)})</span></h4>
+                        <p class="text-xs text-indigo-600 dark:text-indigo-400">${edu.faculty ? escapeHtml(edu.faculty) + ' • ' : ''}${escapeHtml(edu.major)}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="education" data-id="${escapeHtml(edu.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="education" data-id="${escapeHtml(edu.id)}" ${idx === appData.education.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="education" data-id="${escapeHtml(edu.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="education" data-id="${escapeHtml(edu.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Pengalaman
+        function renderExperience() {
+            const list = document.getElementById('experience-list');
+            const adminList = document.getElementById('admin-exp-list');
+            document.getElementById('count-exp').textContent = appData.experience.length;
+
+            if (appData.experience.length === 0) {
+                list.innerHTML = `<p class="text-slate-500 text-sm">Belum ada data pengalaman.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada pengalaman tersimpan.</p>`;
+                renderMoreToggleButton('experience-more-wrap', 'experience', 0);
+                return;
+            }
+
+            const visibleExperience = expandedPublicSections.experience
+                ? appData.experience
+                : appData.experience.slice(0, PUBLIC_ITEM_LIMIT);
+
+            list.innerHTML = visibleExperience.map(exp => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">${escapeHtml(exp.role)}</h3>
+                            <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(exp.company)}</p>
+                        </div>
+                        <span class="self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <i class="fa-regular fa-calendar mr-1"></i> ${escapeHtml(exp.period)}
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-3">${escapeHtml(exp.description)}</p>
+                </div>
+            `).join('');
+
+            renderMoreToggleButton('experience-more-wrap', 'experience', appData.experience.length);
+
+            adminList.innerHTML = appData.experience.map((exp, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(exp.role)} - ${escapeHtml(exp.company)}</h4>
+                        <p class="text-xs text-slate-500">${escapeHtml(exp.period)}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="experience" data-id="${escapeHtml(exp.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="experience" data-id="${escapeHtml(exp.id)}" ${idx === appData.experience.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="experience" data-id="${escapeHtml(exp.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="experience" data-id="${escapeHtml(exp.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Karya Tulis
+        function renderProjects() {
+            const grid = document.getElementById('projects-grid');
+            const adminList = document.getElementById('admin-karya-list');
+            document.getElementById('count-karya').textContent = appData.projects.length;
+
+            if (appData.projects.length === 0) {
+                grid.innerHTML = `<p class="text-slate-500 text-sm col-span-full">Belum ada karya yang ditambahkan.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada karya tersimpan.</p>`;
+                renderMoreToggleButton('projects-more-wrap', 'projects', 0);
+                return;
+            }
+
+            const visibleProjects = expandedPublicSections.projects
+                ? appData.projects
+                : appData.projects.slice(0, PUBLIC_ITEM_LIMIT);
+
+            grid.innerHTML = visibleProjects.map(proj => {
+                const isComingSoon = Boolean(proj.comingSoon);
+                const hasValidLink = proj.link && proj.link.trim() && proj.link !== '#';
+                const safeLink = hasValidLink ? escapeHtml(proj.link) : '#karya';
+                return `
+                <article class="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div class="relative h-48 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img src="${escapeHtml(proj.image)}" onerror="this.src='https://placehold.co/800x500/4f46e5/ffffff?text=Karya+Tulis'" alt="${escapeHtml(proj.title)}"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-slate-950/75 text-white backdrop-blur-md">
+                            ${escapeHtml(proj.category)}
+                        </span>
+                        ${isComingSoon ? `
+                            <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950 shadow-md flex items-center gap-1.5">
+                                <i class="fa-solid fa-clock text-[11px]"></i> Coming Soon
+                            </span>
+                        ` : ''}
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                                ${escapeHtml(proj.title)}
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-3 leading-relaxed">
+                                ${escapeHtml(proj.description)}
+                            </p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                            ${isComingSoon && !hasValidLink ? `
+                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-amber-600 dark:text-amber-400">
+                                    <i class="fa-solid fa-hourglass-half text-xs"></i> Segera Terbit (Coming Soon)
+                                </span>
+                            ` : `
+                                <a href="${safeLink}" ${hasValidLink ? 'target="_blank" rel="noopener noreferrer"' : ''}
+                                   class="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    ${isComingSoon ? 'Lihat Pratinjau / Info' : 'Lihat Selengkapnya'} <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                                </a>
+                            `}
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            renderMoreToggleButton('projects-more-wrap', 'projects', appData.projects.length);
+
+            adminList.innerHTML = appData.projects.map((proj, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${escapeHtml(proj.image)}" onerror="this.src='https://placehold.co/100x100/4f46e5/ffffff?text=Karya'" class="w-12 h-12 rounded-xl object-cover shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(proj.title)}</h4>
+                                ${proj.comingSoon ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">Coming Soon</span>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-500">${escapeHtml(proj.category)}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="projects" data-id="${escapeHtml(proj.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="projects" data-id="${escapeHtml(proj.id)}" ${idx === appData.projects.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="projects" data-id="${escapeHtml(proj.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="projects" data-id="${escapeHtml(proj.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Sertifikat & Penghargaan
+        function renderCertificates() {
+            const grid = document.getElementById('certificates-grid');
+            const adminList = document.getElementById('admin-cert-list');
+            document.getElementById('count-cert').textContent = appData.certificates.length;
+
+            if (appData.certificates.length === 0) {
+                grid.innerHTML = `<p class="text-slate-500 text-sm col-span-full">Belum ada sertifikat atau penghargaan.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada sertifikat tersimpan.</p>`;
+                renderMoreToggleButton('certificates-more-wrap', 'certificates', 0);
+                return;
+            }
+
+            const visibleCertificates = expandedPublicSections.certificates
+                ? appData.certificates
+                : appData.certificates.slice(0, PUBLIC_ITEM_LIMIT);
+
+            grid.innerHTML = visibleCertificates.map(cert => {
+                const hasLink = cert.link && cert.link.trim();
+                return `
+                <div class="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div onclick="openImageModal('${escapeHtml(cert.image)}', '${escapeHtml(cert.title)}', '${escapeHtml(cert.issuer)} • ${escapeHtml(cert.year)}')"
+                         class="cursor-pointer relative h-44 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img src="${escapeHtml(cert.image)}" onerror="this.src='https://placehold.co/800x500/10b981/ffffff?text=Sertifikat'" alt="${escapeHtml(cert.title)}"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/30 transition flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-bold shadow-lg transition">
+                                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Perbesar
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between text-xs text-indigo-600 dark:text-indigo-400 font-semibold mb-1">
+                                <span>${escapeHtml(cert.issuer)}</span>
+                                <span>${escapeHtml(cert.year)}</span>
+                            </div>
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white leading-snug">${escapeHtml(cert.title)}</h3>
+                        </div>
+                        ${hasLink ? `
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <a href="${escapeHtml(cert.link)}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    Lihat Kredensial / Sertifikat <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                                </a>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            renderMoreToggleButton('certificates-more-wrap', 'certificates', appData.certificates.length);
+
+            adminList.innerHTML = appData.certificates.map((cert, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${escapeHtml(cert.image)}" onerror="this.src='https://placehold.co/100x100/10b981/ffffff?text=Cert'" class="w-12 h-12 rounded-xl object-cover shrink-0">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(cert.title)}</h4>
+                            <p class="text-xs text-slate-500">${escapeHtml(cert.issuer)} (${escapeHtml(cert.year)})</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="certificates" data-id="${escapeHtml(cert.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="certificates" data-id="${escapeHtml(cert.id)}" ${idx === appData.certificates.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="certificates" data-id="${escapeHtml(cert.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="certificates" data-id="${escapeHtml(cert.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Galeri Kegiatan
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            const adminList = document.getElementById('admin-galeri-list');
+            const items = appData.gallery || [];
+            document.getElementById('count-galeri').textContent = items.length;
+
+            if (items.length === 0) {
+                grid.innerHTML = `<p class="text-slate-500 text-sm col-span-full">Belum ada dokumentasi galeri kegiatan.</p>`;
+                adminList.innerHTML = `<p class="text-slate-500 text-sm">Belum ada galeri kegiatan tersimpan.</p>`;
+                renderMoreToggleButton('gallery-more-wrap', 'gallery', 0);
+                return;
+            }
+
+            const visibleGallery = expandedPublicSections.gallery
+                ? items
+                : items.slice(0, PUBLIC_ITEM_LIMIT);
+
+            grid.innerHTML = visibleGallery.map(item => {
+                const hasLink = item.link && item.link.trim();
+                return `
+                <article class="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div onclick="openImageModal('${escapeHtml(item.image)}', '${escapeHtml(item.title)}', '${escapeHtml(item.description)}')"
+                         class="cursor-pointer relative h-52 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img src="${escapeHtml(item.image)}" onerror="this.src='https://placehold.co/800x500/4f46e5/ffffff?text=Galeri+Kegiatan'" alt="${escapeHtml(item.title)}"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/30 transition flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-bold shadow-lg transition">
+                                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Lihat Foto
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white leading-snug">${escapeHtml(item.title)}</h3>
+                            ${item.description && item.description.trim() ? `<p class="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+                        </div>
+                        ${hasLink ? `
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    Kunjungi Tautan <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                                </a>
+                            </div>
+                        ` : ''}
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            renderMoreToggleButton('gallery-more-wrap', 'gallery', items.length);
+
+            adminList.innerHTML = items.map((item, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${escapeHtml(item.image)}" onerror="this.src='https://placehold.co/100x100/4f46e5/ffffff?text=Galeri'" class="w-12 h-12 rounded-xl object-cover shrink-0">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</h4>
+                            <p class="text-xs text-slate-500 truncate">${escapeHtml(item.description || '')}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="move-up" data-type="gallery" data-id="${escapeHtml(item.id)}" ${idx === 0 ? 'disabled' : ''} title="Geser Naik" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button type="button" data-action="move-down" data-type="gallery" data-id="${escapeHtml(item.id)}" ${idx === items.length - 1 ? 'disabled' : ''} title="Geser Turun" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                        <button type="button" data-action="edit" data-type="gallery" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-pen mr-1"></i> Edit
+                        </button>
+                        <button type="button" data-action="delete" data-type="gallery" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== CRUD ADMIN: PROFIL ====================
+        function saveProfile(e) {
+            e.preventDefault();
+            const customLinks = [];
+            document.querySelectorAll('#custom-links-container .custom-link-row').forEach((row, idx) => {
+                const icon = row.querySelector('.custom-link-icon').value;
+                const label = row.querySelector('.custom-link-label').value.trim();
+                const url = row.querySelector('.custom-link-url').value.trim();
+                if (url) {
+                    customLinks.push({
+                        id: 'lnk-' + Date.now() + '-' + idx,
+                        icon,
+                        label: label || 'Tautan',
+                        url
+                    });
+                }
+            });
+
+            appData.profile = {
+                runningText: document.getElementById('input-profile-running-text').value.trim(),
+                name: document.getElementById('input-profile-name').value.trim(),
+                role: document.getElementById('input-profile-role').value.trim(),
+                location: document.getElementById('input-profile-location').value.trim(),
+                email: document.getElementById('input-profile-email').value.trim(),
+                instagram: document.getElementById('input-profile-instagram').value.trim(),
+                tiktok: document.getElementById('input-profile-tiktok').value.trim(),
+                customLinks,
+                photo: document.getElementById('input-profile-photo').value.trim() || 'https://placehold.co/400x400/4f46e5/ffffff?text=Profil',
+                photoZoom: Number(document.getElementById('input-profile-zoom').value) || 100,
+                photoPosX: Number(document.getElementById('input-profile-pos-x').value),
+                photoPosY: Number(document.getElementById('input-profile-pos-y').value),
+                bio: document.getElementById('input-profile-bio').value.trim()
+            };
+            renderProfile();
+            publishSectionWithFeedback('btn-save-profil', 'Profil');
+        }
+
+        // ==================== CRUD ADMIN: AKTIVITAS SAAT INI ====================
+        function saveActivity(e) {
+            e.preventDefault();
+            const id = document.getElementById('act-id').value;
+            const title = document.getElementById('act-title').value.trim();
+            const link = document.getElementById('act-link').value.trim();
+            const description = document.getElementById('act-desc').value.trim();
+
+            if (!Array.isArray(appData.activities)) appData.activities = [];
+
+            if (id) {
+                const idx = appData.activities.findIndex(a => a.id === id);
+                if (idx !== -1) appData.activities[idx] = { id, title, link, description };
+            } else {
+                appData.activities.unshift({ id: 'act-' + Date.now(), title, link, description });
+            }
+
+            resetActivityForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-act', 'Aktivitas');
+        }
+
+        function editActivity(id) {
+            const act = (appData.activities || []).find(a => a.id === id);
+            if (!act) return;
+            document.getElementById('act-id').value = act.id;
+            document.getElementById('act-title').value = act.title;
+            document.getElementById('act-link').value = act.link || '';
+            document.getElementById('act-desc').value = act.description;
+            document.getElementById('form-act-heading').textContent = 'Edit Aktivitas Saat Ini';
+            document.getElementById('btn-cancel-act').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetActivityForm() {
+            document.getElementById('act-id').value = '';
+            document.getElementById('act-title').value = '';
+            document.getElementById('act-link').value = '';
+            document.getElementById('act-desc').value = '';
+            document.getElementById('form-act-heading').textContent = 'Tambah Aktivitas Saat Ini';
+            document.getElementById('btn-cancel-act').classList.add('hidden');
+        }
+
+        // ==================== CRUD ADMIN: KARYA ====================
+        function toggleKaryaComingSoonField() {
+            const isComingSoon = document.getElementById('karya-coming-soon').checked;
+            const linkInput = document.getElementById('karya-link');
+            if (isComingSoon) {
+                linkInput.placeholder = "Opsional jika masih Coming Soon (kosongkan bila belum ada link)";
+            } else {
+                linkInput.placeholder = "https://instagram.com/p/... atau https://jurnal...";
+            }
+        }
+
+        function saveProject(e) {
+            e.preventDefault();
+            const id = document.getElementById('karya-id').value;
+            const title = document.getElementById('karya-title').value.trim();
+            const category = document.getElementById('karya-category').value.trim();
+            const comingSoon = document.getElementById('karya-coming-soon').checked;
+            const link = document.getElementById('karya-link').value.trim();
+            const image = document.getElementById('karya-image').value.trim() || 'https://placehold.co/800x500/4f46e5/ffffff?text=Karya+Tulis';
+            const description = document.getElementById('karya-desc').value.trim();
+
+            if (!comingSoon && !link) {
+                showToast("Masukkan Link Karya atau centang status Coming Soon.", "error");
+                return;
+            }
+
+            if (id) {
+                const idx = appData.projects.findIndex(p => p.id === id);
+                if (idx !== -1) appData.projects[idx] = { id, title, category, comingSoon, link, image, description };
+            } else {
+                appData.projects.unshift({ id: 'proj-' + Date.now(), title, category, comingSoon, link, image, description });
+            }
+
+            resetProjectForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-karya', 'Karya tulis');
+        }
+
+        function editProject(id) {
+            const proj = appData.projects.find(p => p.id === id);
+            if (!proj) return;
+            document.getElementById('karya-id').value = proj.id;
+            document.getElementById('karya-title').value = proj.title;
+            document.getElementById('karya-category').value = proj.category;
+            document.getElementById('karya-coming-soon').checked = Boolean(proj.comingSoon);
+            toggleKaryaComingSoonField();
+            document.getElementById('karya-link').value = proj.link || '';
+            document.getElementById('karya-image').value = proj.image;
+            document.getElementById('karya-desc').value = proj.description;
+            document.getElementById('form-karya-heading').textContent = "Edit Karya Tulis";
+            document.getElementById('btn-cancel-karya').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetProjectForm() {
+            document.getElementById('karya-id').value = '';
+            document.getElementById('karya-title').value = '';
+            document.getElementById('karya-category').value = 'Buku';
+            document.getElementById('karya-coming-soon').checked = false;
+            toggleKaryaComingSoonField();
+            document.getElementById('karya-link').value = '';
+            document.getElementById('karya-image').value = '';
+            document.getElementById('karya-desc').value = '';
+            document.getElementById('form-karya-heading').textContent = "Tambah Karya Tulis Baru";
+            document.getElementById('btn-cancel-karya').classList.add('hidden');
+        }
+
+        // ==================== CRUD ADMIN: PENDIDIKAN ====================
+        function saveEducation(e) {
+            e.preventDefault();
+            const id = document.getElementById('edu-id').value;
+            const school = document.getElementById('edu-school').value.trim();
+            const year = document.getElementById('edu-year').value.trim();
+            const faculty = document.getElementById('edu-faculty').value.trim();
+            const major = document.getElementById('edu-major').value.trim();
+
+            if (id) {
+                const idx = appData.education.findIndex(item => item.id === id);
+                if (idx !== -1) appData.education[idx] = { id, school, year, faculty, major };
+            } else {
+                appData.education.unshift({ id: 'edu-' + Date.now(), school, year, faculty, major });
+            }
+
+            resetEduForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-edu', 'Riwayat pendidikan');
+        }
+
+        function editEducation(id) {
+            const edu = appData.education.find(item => item.id === id);
+            if (!edu) return;
+            document.getElementById('edu-id').value = edu.id;
+            document.getElementById('edu-school').value = edu.school;
+            document.getElementById('edu-year').value = edu.year;
+            document.getElementById('edu-faculty').value = edu.faculty || '';
+            document.getElementById('edu-major').value = edu.major || '';
+            document.getElementById('form-edu-heading').textContent = "Edit Riwayat Pendidikan";
+            document.getElementById('btn-cancel-edu').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetEduForm() {
+            document.getElementById('edu-id').value = '';
+            document.getElementById('edu-school').value = '';
+            document.getElementById('edu-year').value = '';
+            document.getElementById('edu-faculty').value = '';
+            document.getElementById('edu-major').value = '';
+            document.getElementById('form-edu-heading').textContent = "Tambah Riwayat Pendidikan";
+            document.getElementById('btn-cancel-edu').classList.add('hidden');
+        }
+
+        // ==================== CRUD ADMIN: PENGALAMAN ====================
+        function saveExperience(e) {
+            e.preventDefault();
+            const id = document.getElementById('exp-id').value;
+            const role = document.getElementById('exp-role').value.trim();
+            const company = document.getElementById('exp-company').value.trim();
+            const period = document.getElementById('exp-period').value.trim();
+            const description = document.getElementById('exp-desc').value.trim();
+
+            if (id) {
+                const idx = appData.experience.findIndex(item => item.id === id);
+                if (idx !== -1) appData.experience[idx] = { id, role, company, period, description };
+            } else {
+                appData.experience.unshift({ id: 'exp-' + Date.now(), role, company, period, description });
+            }
+
+            resetExpForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-exp', 'Pengalaman');
+        }
+
+        function editExperience(id) {
+            const exp = appData.experience.find(item => item.id === id);
+            if (!exp) return;
+            document.getElementById('exp-id').value = exp.id;
+            document.getElementById('exp-role').value = exp.role;
+            document.getElementById('exp-company').value = exp.company;
+            document.getElementById('exp-period').value = exp.period;
+            document.getElementById('exp-desc').value = exp.description;
+            document.getElementById('form-exp-heading').textContent = "Edit Pengalaman";
+            document.getElementById('btn-cancel-exp').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetExpForm() {
+            document.getElementById('exp-id').value = '';
+            document.getElementById('exp-role').value = '';
+            document.getElementById('exp-company').value = '';
+            document.getElementById('exp-period').value = '';
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('form-exp-heading').textContent = "Tambah Pengalaman Baru";
+            document.getElementById('btn-cancel-exp').classList.add('hidden');
+        }
+
+        // ==================== CRUD ADMIN: SERTIFIKAT ====================
+        function saveCertificate(e) {
+            e.preventDefault();
+            const id = document.getElementById('cert-id').value;
+            const title = document.getElementById('cert-title').value.trim();
+            const issuer = document.getElementById('cert-issuer').value.trim();
+            const year = document.getElementById('cert-year').value.trim();
+            const link = document.getElementById('cert-link').value.trim();
+            const image = document.getElementById('cert-image').value.trim() || 'https://placehold.co/800x500/10b981/ffffff?text=Sertifikat';
+
+            if (id) {
+                const idx = appData.certificates.findIndex(item => item.id === id);
+                if (idx !== -1) appData.certificates[idx] = { id, title, issuer, year, link, image };
+            } else {
+                appData.certificates.unshift({ id: 'cert-' + Date.now(), title, issuer, year, link, image });
+            }
+
+            resetCertForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-cert', 'Sertifikat');
+        }
+
+        function editCertificate(id) {
+            const cert = appData.certificates.find(item => item.id === id);
+            if (!cert) return;
+            document.getElementById('cert-id').value = cert.id;
+            document.getElementById('cert-title').value = cert.title;
+            document.getElementById('cert-issuer').value = cert.issuer;
+            document.getElementById('cert-year').value = cert.year;
+            document.getElementById('cert-link').value = cert.link || '';
+            document.getElementById('cert-image').value = cert.image;
+            document.getElementById('form-cert-heading').textContent = "Edit Sertifikat";
+            document.getElementById('btn-cancel-cert').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetCertForm() {
+            document.getElementById('cert-id').value = '';
+            document.getElementById('cert-title').value = '';
+            document.getElementById('cert-issuer').value = '';
+            document.getElementById('cert-year').value = '';
+            document.getElementById('cert-link').value = '';
+            document.getElementById('cert-image').value = '';
+            document.getElementById('form-cert-heading').textContent = "Upload Sertifikat / Penghargaan Baru";
+            document.getElementById('btn-cancel-cert').classList.add('hidden');
+        }
+
+        // ==================== CRUD ADMIN: GALERI KEGIATAN ====================
+        function saveGallery(e) {
+            e.preventDefault();
+            const id = document.getElementById('galeri-id').value;
+            const title = document.getElementById('galeri-title').value.trim();
+            const link = document.getElementById('galeri-link').value.trim();
+            const image = document.getElementById('galeri-image').value.trim() || 'https://placehold.co/800x500/4f46e5/ffffff?text=Galeri+Kegiatan';
+            const description = document.getElementById('galeri-desc').value.trim();
+
+            if (!Array.isArray(appData.gallery)) appData.gallery = [];
+
+            if (id) {
+                const idx = appData.gallery.findIndex(item => item.id === id);
+                if (idx !== -1) appData.gallery[idx] = { id, title, link, image, description };
+            } else {
+                appData.gallery.unshift({ id: 'gal-' + Date.now(), title, link, image, description });
+            }
+
+            resetGalleryForm();
+            renderAll();
+            publishSectionWithFeedback('btn-save-galeri', 'Galeri kegiatan');
+        }
+
+        function editGallery(id) {
+            const item = (appData.gallery || []).find(entry => entry.id === id);
+            if (!item) return;
+            document.getElementById('galeri-id').value = item.id;
+            document.getElementById('galeri-title').value = item.title;
+            document.getElementById('galeri-link').value = item.link || '';
+            document.getElementById('galeri-image').value = item.image;
+            document.getElementById('galeri-desc').value = item.description || '';
+            document.getElementById('form-galeri-heading').textContent = "Edit Galeri Kegiatan";
+            document.getElementById('btn-cancel-galeri').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetGalleryForm() {
+            document.getElementById('galeri-id').value = '';
+            document.getElementById('galeri-title').value = '';
+            document.getElementById('galeri-link').value = '';
+            document.getElementById('galeri-image').value = '';
+            document.getElementById('galeri-desc').value = '';
+            document.getElementById('form-galeri-heading').textContent = "Tambah Foto Galeri Kegiatan";
+            document.getElementById('btn-cancel-galeri').classList.add('hidden');
+        }
+
+        // ==================== HAPUS DATA & MODAL KONFIRMASI ====================
+        let pendingDeleteAction = null;
+
+        function confirmDelete(collection, id, label) {
+            document.getElementById('confirm-title').textContent = "Hapus Item?";
+            document.getElementById('confirm-message').textContent = `Apakah Anda yakin ingin menghapus "${label}"? Data yang dihapus tidak dapat dikembalikan.`;
+            document.getElementById('confirm-yes-btn').textContent = "Ya, Hapus";
+            pendingDeleteAction = async () => {
+                appData[collection] = appData[collection].filter(item => item.id !== id);
+                saveDataToStorage();
+                renderAll();
+                await pushToGoogleSheets();
+                showToast(`"${label}" berhasil dihapus & disinkronkan.`);
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function confirmResetAllData() {
+            document.getElementById('confirm-title').textContent = "Reset ke Data Default?";
+            document.getElementById('confirm-message').textContent = "Semua perubahan profil, aktivitas, karya, pendidikan, pengalaman, sertifikat, dan galeri Anda akan dikembalikan ke contoh awal.";
+            document.getElementById('confirm-yes-btn').textContent = "Ya, Reset Semua";
+            pendingDeleteAction = async () => {
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                saveDataToStorage();
+                renderAll();
+                await pushToGoogleSheets();
+                showToast("Data berhasil dikembalikan ke pengaturan default.");
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingDeleteAction = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof pendingDeleteAction === 'function') pendingDeleteAction();
+            closeConfirmModal();
+        });
+
+        // Event delegation aman untuk tombol Geser Urutan, Edit & Hapus di seluruh panel Admin
+        async function moveCollectionItem(collection, id, direction) {
+            const list = appData[collection];
+            if (!Array.isArray(list)) return;
+            const index = list.findIndex(entry => String(entry.id) === String(id));
+            if (index === -1) return;
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= list.length) return;
+
+            const temp = list[index];
+            list[index] = list[targetIndex];
+            list[targetIndex] = temp;
+
+            saveDataToStorage();
+            renderAll();
+            const synced = await pushToGoogleSheets();
+            if (synced) {
+                showToast("Urutan berhasil diperbarui & disinkronkan ke Google Sheets!");
+            } else {
+                showToast("Urutan berhasil diperbarui!");
+            }
+        }
+
+        document.getElementById('admin-view').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action][data-type][data-id]');
+            if (!btn) return;
+
+            const action = btn.getAttribute('data-action');
+            const type = btn.getAttribute('data-type');
+            const id = btn.getAttribute('data-id');
+            const items = appData[type] || [];
+            const item = items.find(entry => String(entry.id) === String(id));
+            if (!item) return;
+
+            if (action === 'move-up') {
+                moveCollectionItem(type, item.id, -1);
+            } else if (action === 'move-down') {
+                moveCollectionItem(type, item.id, 1);
+            } else if (action === 'edit') {
+                if (type === 'activities') editActivity(item.id);
+                else if (type === 'education') editEducation(item.id);
+                else if (type === 'experience') editExperience(item.id);
+                else if (type === 'projects') editProject(item.id);
+                else if (type === 'certificates') editCertificate(item.id);
+                else if (type === 'gallery') editGallery(item.id);
+            } else if (action === 'delete') {
+                const label = item.title || item.school || item.role || 'item ini';
+                confirmDelete(type, item.id, label);
+            }
+        });
+
+        // ==================== NAVIGASI ADMIN, LOGIN & GANTI PASSWORD ====================
+        function openAdminPanel() {
+            if (isAdminLoggedIn) {
+                enterAdminMode();
+            } else {
+                document.getElementById('admin-password-input').value = '';
+                document.getElementById('login-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+            }
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const inputPwd = document.getElementById('admin-password-input').value;
+            if (inputPwd === getCurrentAdminPassword()) {
+                isAdminLoggedIn = true;
+                closeLoginModal();
+                enterAdminMode();
+                showToast("Berhasil masuk ke Panel Admin!");
+            } else {
+                showToast("Kata sandi salah! Silakan coba lagi.", "error");
+            }
+        }
+
+        function enterAdminMode() {
+            document.getElementById('public-view').classList.add('hidden');
+            document.getElementById('public-nav-links').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            document.getElementById('admin-btn-label').textContent = "Dashboard";
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function exitAdminMode() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('public-view').classList.remove('hidden');
+            document.getElementById('public-nav-links').classList.remove('hidden');
+            document.getElementById('admin-btn-label').textContent = isAdminLoggedIn ? "Dashboard" : "Admin";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('public-view').classList.remove('hidden');
+            document.getElementById('public-nav-links').classList.remove('hidden');
+            document.getElementById('admin-btn-label').textContent = "Admin";
+            showToast("Anda telah keluar dari mode Admin.");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToPublicView() {
+            exitAdminMode();
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById('old-admin-password').value = '';
+            document.getElementById('new-admin-password').value = '';
+            document.getElementById('confirm-admin-password').value = '';
+            document.getElementById('change-password-modal').classList.remove('hidden');
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+        }
+
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            const oldPwd = document.getElementById('old-admin-password').value;
+            const newPwd = document.getElementById('new-admin-password').value.trim();
+            const confirmPwd = document.getElementById('confirm-admin-password').value.trim();
+
+            if (oldPwd !== getCurrentAdminPassword()) {
+                showToast("Password lama tidak sesuai!", "error");
+                return;
+            }
+            if (newPwd.length < 4) {
+                showToast("Password baru minimal 4 karakter.", "error");
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showToast("Konfirmasi password baru tidak cocok!", "error");
+                return;
+            }
+
+            appData.adminPassword = newPwd;
+            localStorage.setItem('admin_password_v1', newPwd);
+            closeChangePasswordModal();
+            await publishSectionWithFeedback('btn-save-password', 'Password Admin');
+        }
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300');
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300');
+            activeBtn.classList.add('bg-indigo-600', 'text-white');
+        }
+
+        // ==================== UTILITAS UI (DARK MODE, TOAST, MODAL) ====================
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem('theme_pref', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-base';
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme_pref');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function openImageModal(src, title, subtitle) {
+            document.getElementById('preview-modal-img').src = src;
+            document.getElementById('preview-modal-title').textContent = title;
+            document.getElementById('preview-modal-subtitle').textContent = subtitle;
+            document.getElementById('image-preview-modal').classList.remove('hidden');
+        }
+
+        function closeImageModal() {
+            document.getElementById('image-preview-modal').classList.add('hidden');
+        }
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === "error" ? "bg-rose-600" : "bg-slate-900 dark:bg-indigo-600";
+            const iconClass = type === "error" ? "fa-circle-exclamation" : "fa-circle-check";
+
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 fade-in pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderAll();
+            syncFromGoogleSheets().then(() => {
+                startAutoSheetsSync();
+            });
+        });
+    </script>
+</body>
+</html>
